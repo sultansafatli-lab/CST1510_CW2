@@ -3,12 +3,17 @@ users.py - Week 10: everything about users, now stored in the database.
 
 generate_hash and is_valid_hash are the Week 9 functions, unchanged.
 register_user and login_user keep the same shape: they return (True or False, message).
+
+CW2 improvement:
+Validate password byte length during registration and login
+to prevent bcrypt errors caused by oversized passwords.
 """
 
 import sqlite3
 
 import bcrypt
 
+MAX_PASSWORD_BYTES = 72
 
 # ---- passwords (Week 9) -----------------------------------------------------
 
@@ -74,6 +79,9 @@ def register_user(conn, username, password):
         return False, "Username cannot be empty."
     if len(password) < 8:
         return False, "Password must be at least 8 characters."
+    # Check bcrypt's maximum password byte length.
+    if len(password.encode("utf-8")) > MAX_PASSWORD_BYTES:
+        return False, "Password must not exceed 72 bytes."
     try:
         add_user(conn, username, generate_hash(password))
     except sqlite3.IntegrityError:          # the UNIQUE rule on username
@@ -83,6 +91,9 @@ def register_user(conn, username, password):
 
 def login_user(conn, username, password):
     """Check a username and password. Returns (True or False, a message)."""
+    # reject oversized passwords before checking the hash.
+    if len(password.encode("utf-8")) > MAX_PASSWORD_BYTES:
+        return False, "Wrong username or password."
     user = get_user(conn, username.strip())
     if user is not None and is_valid_hash(password, user[2]):
         return True, "Welcome back!"

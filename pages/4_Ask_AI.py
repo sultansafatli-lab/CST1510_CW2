@@ -1,6 +1,9 @@
-
 """
 pages/4_Ask_AI.py - Week 12: chat with an AI about your data.
+
+CW2 improvement:
+Use a shared utility function to handle database
+errors when loading records.
 """
 
 import os
@@ -9,7 +12,7 @@ import streamlit as st
 
 from app_model.ai import AI_PROVIDER, ask_ai
 from app_model.db import connect_database
-from app_model.records import get_all_records
+from app_model.page_utils import load_records_safely
 from app_model.session import require_login
 
 st.set_page_config(page_title="Ask AI", layout="wide")
@@ -41,7 +44,8 @@ if not api_key:
     st.stop()
 
 conn = connect_database()
-df = get_all_records(conn)
+# Load records with consistent database error handling.
+df = load_records_safely(conn)
 conn.close()
 
 if df.empty:

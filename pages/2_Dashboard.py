@@ -1,5 +1,9 @@
 """
 pages/2_Dashboard.py - Week 11: numbers and charts about the data.
+
+CW2 improvement:
+Use a shared utility function to handle database
+errors when loading records.
 """
 
 # Research question:
@@ -18,7 +22,7 @@ pages/2_Dashboard.py - Week 11: numbers and charts about the data.
 import streamlit as st
 
 from app_model.db import connect_database
-from app_model.records import get_all_records
+from app_model.page_utils import load_records_safely
 from app_model.session import require_login
 
 st.set_page_config(page_title="Dashboard", layout="wide")
@@ -26,7 +30,10 @@ require_login()
 
 st.title("Dashboard")
 conn = connect_database()
-df = get_all_records(conn)
+
+# Load records with consistent database error handling.
+df = load_records_safely(conn)
+
 conn.close()
 
 if df.empty:

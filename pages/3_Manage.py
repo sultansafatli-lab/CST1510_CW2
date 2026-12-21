@@ -1,12 +1,17 @@
 """
 pages/3_Manage.py - Week 11: add, edit and delete rows.
+
+CW2 improvement:
+Use a shared utility function to handle database
+errors when loading records.
 """
 
 import pandas as pd
 import streamlit as st
 
 from app_model.db import connect_database
-from app_model.records import add_record, delete_record, get_all_records, get_columns, update_record
+from app_model.records import add_record, delete_record, get_columns, update_record
+from app_model.page_utils import load_records_safely
 from app_model.session import require_login
 
 st.set_page_config(page_title="Manage", layout="wide")
@@ -15,9 +20,11 @@ require_login()
 st.title("Manage the data")
 conn = connect_database()
 
-df = get_all_records(conn)
+# Load records with consistent database error handling.
+df = load_records_safely(conn)
 if df.empty:
     st.info("The database is empty. Run `python load_data.py` in the terminal first.")
+    conn.close()
     st.stop()
 
 columns = get_columns(conn)

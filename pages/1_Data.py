@@ -1,11 +1,16 @@
 """
 pages/1_Data.py - Week 11: look at the data, search it and sort it.
+
+CW2 improvement:
+Use a shared utility function to handle database
+errors when loading records.
 """
 
 import streamlit as st
 
 from app_model.db import connect_database
-from app_model.records import count_records, get_all_records, get_columns, search_records
+from app_model.records import count_records, get_columns, search_records
+from app_model.page_utils import load_records_safely
 from app_model.session import require_login
 
 st.set_page_config(page_title="Data", layout="wide")
@@ -14,11 +19,8 @@ require_login()
 st.title("Data")
 conn = connect_database()
 
-try:
-    df = get_all_records(conn)
-except Exception:          # the records table does not exist yet
-    st.info("The database has no data yet. Run `python load_data.py` in the terminal first.")
-    st.stop()
+# Load records with consistent database error handling.
+df = load_records_safely(conn)
 
 # search
 left, right = st.columns([1, 2])

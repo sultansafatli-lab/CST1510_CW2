@@ -1,19 +1,25 @@
 """
 pages/4_Ask_AI.py - Week 12: chat with an AI about your data.
 
-CW2 improvement:
-Use a shared utility function to handle database
-errors when loading records.
+CW2 improvements:
+- Use a shared utility function to handle database
+  errors when loading records.
+- Store and retrieve user-specific AI conversations
+  using the ChatHistory class.
 """
 
 import os
-
+import sqlite3
 import streamlit as st
 
 from app_model.ai import AI_PROVIDER, ask_ai
 from app_model.db import connect_database
+
 from app_model.page_utils import load_records_safely
 from app_model.session import require_login
+
+from app_model.chat_history import ChatHistory
+from app_model.users import get_user
 
 st.set_page_config(page_title="Ask AI", layout="wide")
 require_login()
@@ -43,39 +49,69 @@ if not api_key:
     )
     st.stop()
 
-conn = connect_database()
-# Load records with consistent database error handling.
-df = load_records_safely(conn)
-conn.close()
+conn = None
+try:
+    conn = connect_database()
 
-if df.empty:
-    st.info("The database is empty. Run `python load_data.py` first.")
-    st.stop()
+    # Load records with consistent database error handling.
+    df = load_records_safely(conn)
 
-if "chat" not in st.session_state:
-    st.session_state["chat"] = []
+    if df.empty:
+        st.info("The database is empty. Run `python load_data.py` first.")
+        st.stop()
 
-for message in st.session_state["chat"]:
-    with st.chat_message(message["role"]):
-        st.write(message["content"])
+    # Retrieve the authenticated user's database record.
+    user = get_user(conn, st.session_state["username"])
 
-question = st.chat_input("Ask a question about the data")
+    if user is None:
+        st.error("User account not found. Please log in again.")
+        st.stop()
 
-if question:
-    with st.chat_message("user"):
-        st.write(question)
+    # Retrieve the user's unique database ID.
+    user_id = user[0]
 
-    with st.spinner("Thinking..."):
-        answer = ask_ai(question, df, api_key, st.session_state["chat"])
+    # Create a conversation history object for the current user.
+    history = ChatHistory(conn, user_id)
 
-    with st.chat_message("assistant"):
-        st.write(answer)
 
-    st.session_state["chat"] += [
-        {"role": "user", "content": question},
-        {"role": "assistant", "content": answer},
-    ]
+    # Retrieve the current user's saved conversation history.
+    messages = history.get_messages()
 
-if st.session_state["chat"] and st.button("Clear chat"):
-    st.session_state["chat"] = []
-    st.rerun()
+    # Display the saved conversation.
+    for message in messages:
+        with st.chat_message(message["role"]):
+            st.write(message["content"])
+
+    question = st.chat_input("Ask a question about the data")
+
+    if question:
+        with st.chat_message("user"):
+            st.write(question)
+
+        with st.spinner("Thinking..."):
+            answer = ask_ai(question, df, api_key, messages)
+
+        with st.chat_message("assistant"):
+            st.write(answer)
+
+        # Save both the question and answer in a single transaction.
+        history.save_exchange(question, answer)
+
+        # Refresh the conversation history after saving.
+        messages = history.get_messages()
+
+    # Allow the user to delete their saved conversation history.
+    if messages and st.button("Clear chat"):
+        history.clear_history()
+        st.rerun()
+
+except sqlite3.Error:
+    st.error(
+        "A database error occurred while processing your conversation. "
+        "Please try again."
+    )
+
+finally:
+    # Close the database connection if it was established.
+    if conn is not None:
+        conn.close()

@@ -1,9 +1,11 @@
 """
 schema.py - Week 10: create the tables.
 
-CW2 improvement:
-Extended to support automatic database initialization
-without overwriting existing earthquake records.
+CW2 improvements:
+- Support automatic database initialization without
+  overwriting existing earthquake records.
+- Create a chat history table to store user-specific
+  AI conversations.
 """
 from pathlib import Path
 
@@ -25,6 +27,24 @@ def create_user_table(conn):
     """)
     conn.commit()
 
+def create_chat_history_table(conn):
+    """Create the table for storing user conversations."""
+
+    cur = conn.cursor()
+
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS chat_history (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            role TEXT NOT NULL,
+            content TEXT NOT NULL,
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(id)
+                ON DELETE CASCADE
+        )
+    """)
+
+    conn.commit()
 
 def records_table_exists(conn):
     """Check whether the records table exists."""
@@ -47,6 +67,9 @@ def initialise_database(conn, csv_path=CSV_PATH):
     # Ensure the users table exists.
     create_user_table(conn)
 
+    # Ensure the chat history table exists.
+    create_chat_history_table(conn)
+    
     # Import earthquake records only if the table does not exist.
     if not records_table_exists(conn):
 

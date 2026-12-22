@@ -6,13 +6,19 @@ CW2 improvements:
   overwriting existing earthquake records.
 - Create a chat history table to store user-specific
   AI conversations.
+- Support automatic initialization of an independent
+  volcanic eruptions dataset.
 """
 from pathlib import Path
 
 from app_model.records import TABLE, load_csv
+from app_model.volcanoes import VolcanoData
 
 # Location of the earthquake dataset.
 CSV_PATH = Path(__file__).resolve().parent.parent / "DATA" / "raw.csv"
+
+# Name of the volcanic eruptions table.
+VOLCANO_TABLE = "volcanoes"
 
 def create_user_table(conn):
     """Create the users table if it is not there yet."""
@@ -46,16 +52,16 @@ def create_chat_history_table(conn):
 
     conn.commit()
 
-def records_table_exists(conn):
-    """Check whether the records table exists."""
+def records_table_exists(conn, table=TABLE):
+    """Check whether the specified table exists."""
 
     cur = conn.cursor()
 
-    # Query SQLite's internal schema to check for the records table.
+    # Query SQLite's internal schema to check for the specified table.
     cur.execute(
         "SELECT name FROM sqlite_master "
         "WHERE type = 'table' AND name = ?",
-        (TABLE,)
+        (table,)
     )
 
     # Return True if the table exists, otherwise False.
@@ -80,3 +86,17 @@ def initialise_database(conn, csv_path=CSV_PATH):
             )
 
         load_csv(conn, csv_path)
+
+    # Import volcanic records only if the table does not exist.
+    if not records_table_exists(conn, VOLCANO_TABLE):
+
+        volcanoes = VolcanoData()
+        volcanoes.load_data()
+        volcanoes.clean_data()
+
+        volcanoes.df.to_sql(
+            VOLCANO_TABLE,
+            conn,
+            if_exists="fail",
+            index=False
+        )

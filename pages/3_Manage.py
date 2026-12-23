@@ -1,9 +1,11 @@
 """
 pages/3_Manage.py - Week 11: add, edit and delete rows.
 
-CW2 improvement:
-Use a shared utility function to handle database
-errors when loading records.
+CW2 improvements:
+- Use a shared utility function to handle database
+  errors when loading records.
+- Validate earthquake values before adding or
+  updating records.
 """
 
 import pandas as pd
@@ -13,6 +15,8 @@ from app_model.db import connect_database
 from app_model.records import add_record, delete_record, get_columns, update_record
 from app_model.page_utils import load_records_safely
 from app_model.session import require_login
+
+from app_model.validation import validate_earthquake_value
 
 st.set_page_config(page_title="Manage", layout="wide")
 require_login()
@@ -41,8 +45,17 @@ with add_tab:
             else:
                 values[column] = st.text_input(column)
         if st.form_submit_button("Add row"):
-            add_record(conn, values)
-            st.success("Row added.")
+            try:
+                # Validate every attribute before inserting the record.
+                for column, value in values.items():
+                    validate_earthquake_value(column, value)
+
+                
+                add_record(conn, values)
+                st.success("Row added.")
+
+            except ValueError as error:
+                st.error(str(error))
 
 with edit_tab:
     row_id = st.number_input("row_id (shown on the Data page)", min_value=1, step=1, key="edit_id")
@@ -52,10 +65,17 @@ with edit_tab:
     else:
         new_value = st.text_input("New value", key="edit_text")
     if st.button("Save change"):
-        if update_record(conn, int(row_id), column, new_value):
-            st.success("Updated.")
-        else:
-            st.error("No row has that id.")
+        try:
+            # Validate the new value before updating the record.
+            validate_earthquake_value(column, new_value)
+
+            if update_record(conn, int(row_id), column, new_value):
+                st.success("Updated.")
+            else:
+                st.error("No row has that id.")
+
+        except ValueError as error:
+            st.error(str(error))
 
 with delete_tab:
     delete_id = st.number_input("row_id of the row to delete", min_value=1, step=1, key="delete_id")

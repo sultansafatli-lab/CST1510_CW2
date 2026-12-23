@@ -13,10 +13,14 @@ from app_model.records import count_records, get_columns, search_records
 from app_model.page_utils import load_records_safely
 from app_model.session import require_login
 
-st.set_page_config(page_title="Data", layout="wide")
+st.set_page_config(
+    page_title="Earthquake Data Explorer",
+    page_icon="🌍",
+    layout="wide"
+)
 require_login()
 
-st.title("Data")
+st.title(":green[Earthquake Data Explorer]")
 conn = connect_database()
 
 # Load records with consistent database error handling.

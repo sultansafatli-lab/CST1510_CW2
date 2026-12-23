@@ -6,6 +6,8 @@ CW2 improvements:
   errors when loading records.
 - Store and retrieve user-specific AI conversations
   using the ChatHistory class.
+- Integrate earthquake and volcanic eruption datasets
+  into a unified geological hazards AI assistant.
 """
 
 import os
@@ -21,9 +23,26 @@ from app_model.session import require_login
 from app_model.chat_history import ChatHistory
 from app_model.users import get_user
 
-st.set_page_config(page_title="Ask AI", layout="wide")
+import pandas as pd
+from app_model.schema import VOLCANO_TABLE
+
+st.set_page_config(
+    page_title="Geological Hazards AI Assistant", 
+    page_icon="✨",
+    layout="wide"
+)
+
 require_login()
 
+st.title(":violet[Geological Hazards AI Assistant]")
+
+st.write(
+    "Explore earthquake activity and significant volcanic "
+    "eruptions through AI-assisted data analysis."
+)
+
+st.caption(f"AI provider: {AI_PROVIDER}")
+st.divider()
 
 def find_api_key():
     """Look in an environment variable first, then in Streamlit secrets."""
@@ -34,10 +53,6 @@ def find_api_key():
         return st.secrets["AI_API_KEY"]
     except Exception:
         return None
-
-
-st.title("Ask AI about your data")
-st.caption(f"Provider: {AI_PROVIDER}")
 
 api_key = find_api_key()
 if not api_key:
@@ -54,11 +69,22 @@ try:
     conn = connect_database()
 
     # Load records with consistent database error handling.
-    df = load_records_safely(conn)
+    earthquake_df = load_records_safely(conn)
+    
+    volcano_df = pd.read_sql_query(
+        f"SELECT * FROM {VOLCANO_TABLE}", conn
+    )
 
-    if df.empty:
-        st.info("The database is empty. Run `python load_data.py` first.")
+    # Ensure at least one dataset contains records.
+    if earthquake_df.empty and volcano_df.empty:
+        st.info("Both datasets are empty.")
         st.stop()
+
+    # Organize the datasets by name for AI-assisted analysis.
+    datasets = {
+        "Earthquake Activity": earthquake_df,
+        "Significant Volcanic Eruptions": volcano_df
+    }
 
     # Retrieve the authenticated user's database record.
     user = get_user(conn, st.session_state["username"])
@@ -77,21 +103,47 @@ try:
     # Retrieve the current user's saved conversation history.
     messages = history.get_messages()
 
-    # Display the saved conversation.
+    # Provide example questions to help users explore both datasets.
+    with st.expander("Suggested questions"):
+        st.markdown("""
+        **🌍 Earthquake activity**
+        - What is the average earthquake magnitude?
+        - What is the deepest recorded earthquake?
+
+        **🌋 Volcanic eruptions**
+        - Which country has the most recorded eruptions?
+        - What is the highest recorded VEI?
+
+        **✨ Combined analysis**
+        - How many records are in each dataset?
+        - What information is available in each dataset?
+        """
+        )
+    
+    # Display the saved conversation with a custom assistant avatar.
     for message in messages:
-        with st.chat_message(message["role"]):
+        avatar = (
+            ":material/auto_awesome:"
+            if message["role"] == "assistant"
+            else None
+        )
+
+        with st.chat_message(message["role"], avatar=avatar):
             st.write(message["content"])
 
-    question = st.chat_input("Ask a question about the data")
+    question = st.chat_input(
+        "Ask a question about geological hazards..."
+    )
 
     if question:
         with st.chat_message("user"):
             st.write(question)
 
         with st.spinner("Thinking..."):
-            answer = ask_ai(question, df, api_key, messages)
+            # Provide both datasets to the AI assistant.
+            answer = ask_ai(question, datasets, api_key, messages)
 
-        with st.chat_message("assistant"):
+        with st.chat_message("assistant", avatar=":material/auto_awesome:"):
             st.write(answer)
 
         # Save both the question and answer in a single transaction.
@@ -105,7 +157,7 @@ try:
         history.clear_history()
         st.rerun()
 
-except sqlite3.Error:
+except (sqlite3.Error, pd.errors.DatabaseError):
     st.error(
         "A database error occurred while processing your conversation. "
         "Please try again."

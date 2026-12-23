@@ -14,10 +14,14 @@ import streamlit as st
 from app_model.db import connect_database
 from app_model.session import require_login
 
-st.set_page_config(page_title="Volcanic Eruptions", layout="wide")
+st.set_page_config(
+    page_title="Volcanic Eruption Analysis", 
+    page_icon="🌋",
+    layout="wide"
+)
 require_login()
 
-st.title("Volcanic Eruptions")
+st.title(":orange[Volcanic Eruption Analysis]")
 
 st.write(
     "Explore historical significant volcanic eruptions "
@@ -107,10 +111,16 @@ st.dataframe(df)
 left, right = st.columns(2)
 
 left.subheader("Eruptions by volcano type")
-left.bar_chart(df["volcano_type"].value_counts())
+left.bar_chart(
+    df["volcano_type"].value_counts(),
+    color="#FF7849"
+)
 
 right.subheader("Top 10 countries by eruption records")
-right.bar_chart(df["country"].value_counts().head(10))
+right.bar_chart(
+    df["country"].value_counts().head(10),
+    color="#FF7849"
+)
 
 # Display the geographical distribution of volcanic eruptions.
 st.subheader("Geographical distribution")

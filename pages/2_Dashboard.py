@@ -1,9 +1,10 @@
 """
 pages/2_Dashboard.py - Week 11: numbers and charts about the data.
 
-CW2 improvement:
-Use a shared utility function to handle database
-errors when loading records.
+CW2 improvements:
+- Use a shared utility function to handle database
+  errors when loading records.
+- Apply consistent earthquake-specific chart colors.
 """
 
 # Research question:
@@ -25,10 +26,16 @@ from app_model.db import connect_database
 from app_model.page_utils import load_records_safely
 from app_model.session import require_login
 
-st.set_page_config(page_title="Dashboard", layout="wide")
+EARTHQUAKE_COLOR = "#2CB1A1"
+
+st.set_page_config(
+    page_title="Earthquake Analysis",
+    page_icon="📊",
+    layout="wide"
+)
 require_login()
 
-st.title("Dashboard")
+st.title(":green[Earthquake Analysis]")
 conn = connect_database()
 
 # Load records with consistent database error handling.
@@ -64,13 +71,24 @@ c3.metric(f"Highest {value}", df[value].max())
 
 # charts
 left, right = st.columns(2)
+
 left.subheader(f"Rows per {category}")
-left.bar_chart(df[category].value_counts())
+left.bar_chart(
+    df[category].value_counts(),
+    color=EARTHQUAKE_COLOR
+)
+
 right.subheader(f"Average {value} per {category}")
-right.bar_chart(df.groupby(category)[value].mean())
+right.bar_chart(
+    df.groupby(category)[value].mean(),
+    color=EARTHQUAKE_COLOR
+)
 
 st.subheader(f"Every row: {value}")
-st.line_chart(df[value].reset_index(drop=True))
+st.line_chart(
+    df[value].reset_index(drop=True),
+    color=EARTHQUAKE_COLOR        
+)
 
 # relationship between earthquake depth and magnitude
 st.subheader("Relationship between earthquake depth and magnitude")
@@ -84,7 +102,8 @@ st.scatter_chart(
     x="depth_km",
     y="mag",
     x_label="Depth (km)",
-    y_label="Magnitude"
+    y_label="Magnitude",
+    color=EARTHQUAKE_COLOR
 )
 
 # Calculate the Pearson correlation coefficient

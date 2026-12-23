@@ -18,10 +18,14 @@ from app_model.session import require_login
 
 from app_model.validation import validate_earthquake_value
 
-st.set_page_config(page_title="Manage", layout="wide")
+st.set_page_config(
+    page_title="Manage Earthquake Records", 
+    page_icon="🛠️",
+    layout="wide"
+)
 require_login()
 
-st.title("Manage the data")
+st.title(":green[Manage Earthquake Records]")
 conn = connect_database()
 
 # Load records with consistent database error handling.

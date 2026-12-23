@@ -8,7 +8,11 @@ Run from the CST1510_CW2 folder: python -m pytest
 
 import pandas as pd
 
-from app_model.ai import ask_ai, build_data_summary
+from app_model.ai import  (
+    ask_ai,
+    build_data_summary,
+    build_combined_summary,
+)
 from app_model.db import connect_database
 from app_model.records import (
     add_record,
@@ -168,3 +172,84 @@ def test_ask_ai_preserves_conversation_history():
     )
 
     assert client.sent[-3:-1] == history
+
+# ==========================================
+# CW2 multi-dataset AI tests
+# ==========================================
+
+def test_combined_summary():
+    """Verify that both datasets are summarized and labelled."""
+    datasets = {
+        "Earthquakes": pd.DataFrame({"mag": [3.0, 5.0]}),
+        "Volcanoes": pd.DataFrame({"vei": [2, 4, 6]})
+    }
+
+    text = build_combined_summary(datasets)
+
+    assert "Dataset: Earthquakes" in text
+    assert "Dataset: Volcanoes" in text
+    assert "2 rows" in text
+    assert "3 rows" in text
+    assert "mag" in text
+    assert "vei" in text
+
+def test_high_cardinality_summary():
+    """Verify that columns with over 20 unique values are summarized."""
+    countries = [f"Country_{i}" for i in range(25)]
+    countries += ["Japan", "Japan", "Japan"]
+
+    df = pd.DataFrame({"country": countries})
+
+    text = build_data_summary(df)
+
+    assert "Most frequent values in country:" in text
+    assert "Japan: 3" in text
+
+def test_identifier_exclusion():
+    """Verify that identifiers are excluded from numerical statistics."""
+    df = pd.DataFrame({
+        "row_id": [1, 2, 3],
+        "event_id": [101, 102, 103],
+        "mag": [3.0, 4.0, 5.0]
+    })
+
+    text = build_data_summary(df)
+
+    # Extract only the numerical statistics section.
+    statistics = text.split(
+        "Numeric columns (count, mean, min, max):"
+    )[1].split("First 5 rows:")[0]
+
+    assert "row_id" not in statistics
+    assert "event_id" not in statistics
+    assert "mag" in statistics
+
+def test_ask_ai_multiple_datasets():
+    """Verify that both dataset summaries are sent to the AI client."""
+    client = FakeClient()
+
+    datasets = {
+        "Earthquakes": pd.DataFrame({"mag": [3.0, 5.0]}),
+        "Volcanoes": pd.DataFrame({"vei": [2, 4, 6]})
+    }
+
+    answer = ask_ai(
+        "How many records are in each dataset?",
+        datasets,
+        client=client
+    )
+
+    # Verify that the simulated AI response is returned.
+    assert answer == "fake answer"
+
+    # Verify that both dataset summaries are sent as context.
+    assert client.sent[1]["role"] == "system"
+    assert "Dataset: Earthquakes" in client.sent[1]["content"]
+    assert "Dataset: Volcanoes" in client.sent[1]["content"]
+
+    # Verify that the user's question is sent correctly.
+    assert client.sent[-1] == {
+        "role": "user",
+        "content": "How many records are in each dataset?"
+    }
+    

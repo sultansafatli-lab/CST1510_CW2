@@ -3,12 +3,12 @@
 ![Python](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)
 ![Streamlit](https://img.shields.io/badge/Streamlit-Application-FF4B4B?logo=streamlit&logoColor=white)
 ![SQLite](https://img.shields.io/badge/Database-SQLite-003B57?logo=sqlite&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-55%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/Tests-85%20passed-brightgreen)
 ![Deployment](https://img.shields.io/badge/Deployment-Live-brightgreen)
 
 A Streamlit web application that allows users to explore, visualize,
-and manage earthquake data, analyze historical volcanic eruptions,
-and ask questions about both datasets using an AI assistant.
+and manage earthquake and volcanic eruption records, and ask
+questions about both datasets using an AI assistant.
 
 The application is designed for students and anyone interested in
 exploring geological hazards through interactive data analysis.
@@ -65,6 +65,9 @@ The application is deployed on Streamlit Community Cloud.
 - View statistical summaries and interactive charts.
 - Explore the geographical distribution of volcanic eruptions
   through an interactive world map.
+- Add, edit and delete volcanic eruption records with input validation.
+- Preserve unknown Volcanic Explosivity Index (VEI) values.
+- Prevent duplicate volcanic eruption event IDs.
 
 ![Volcanic Eruption Analysis](assets/screenshots/volcanoes.png)
 
@@ -85,8 +88,10 @@ The application is deployed on Streamlit Community Cloud.
 - Preservation of existing records during subsequent launches.
 - Input validation and database error handling.
 - Modular code with reusable functions and classes.
-- 55 automated tests covering core functionality and extensions.
+- 85 automated tests covering core functionality and extensions.
 - Online deployment through Streamlit Community Cloud.
+- Reusable CRUD operations for both geological hazards datasets.
+- Database-level enforcement of unique volcanic eruption event IDs.
 
 ## Data Sources
 
@@ -258,14 +263,14 @@ an AI API key.
 | `auth.py` | Original command-line authentication implementation |
 | `pages/` | Streamlit application pages |
 | `app_model/db.py` | Database connection management |
-| `app_model/schema.py` | Table creation and automatic database initialization |
+| `app_model/schema.py` | Database initialization and data integrity constraints |
 | `app_model/users.py` | User authentication and password hashing |
-| `app_model/records.py` | Database queries and CRUD operations |
+| `app_model/records.py` | Reusable database queries and CRUD operations for both datasets |
 | `app_model/session.py` | Session management and access control |
 | `app_model/ai.py` | Dataset summaries and AI integration |
 | `app_model/chat_history.py` | Persistent user-specific conversation history |
 | `app_model/volcanoes.py` | Volcanic eruption data processing |
-| `app_model/validation.py` | Earthquake record input validation |
+| `app_model/validation.py` | Earthquake and volcanic eruption record input validation |
 | `app_model/page_utils.py` | Reusable page utilities and database error handling |
 | `tests/` | Automated tests |
 | `DATA/` | Datasets and local database |
@@ -297,12 +302,13 @@ python -m pytest -v
 | `test_page_utils.py` | Database error handling |
 | `test_chat_history.py` | Persistent conversation history and user isolation |
 | `test_volcanoes.py` | Volcanic dataset processing and initialization |
-| `test_validation.py` | Earthquake record input validation |
+| `test_validation.py` | Earthquake and volcanic eruption input validation |
+| `test_volcano_crud.py` | Volcanic CRUD operations, event ID uniqueness, missing VEI values and dataset isolation |
 
 ### Test Results
 
-- **Total automated tests:** 55
-- **Passed:** 55
+- **Total automated tests:** 85
+- **Passed:** 85
 - **Failed:** 0
 
 Simulated AI clients and in-memory databases are used in tests
@@ -332,7 +338,8 @@ deployed applications.
 - The volcanic dataset covers significant historical eruptions only.
 - AI responses depend on dataset summaries and may contain inaccuracies.
 - AI functionality depends on API availability and usage limits.
-- Authenticated users share the earthquake records and can modify them.
+- Authenticated users share both geological hazards datasets
+  and can modify their records.
 - SQLite data on Streamlit Community Cloud may be lost when the
   application is restarted or redeployed.
 

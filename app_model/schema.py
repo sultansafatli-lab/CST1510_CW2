@@ -8,6 +8,7 @@ CW2 improvements:
   AI conversations.
 - Support automatic initialization of an independent
   volcanic eruptions dataset.
+- Enforce unique event IDs for volcanic eruption records.
 """
 from pathlib import Path
 
@@ -67,6 +68,20 @@ def records_table_exists(conn, table=TABLE):
     # Return True if the table exists, otherwise False.
     return cur.fetchone() is not None
 
+def create_volcano_event_index(conn):
+    """Ensure that volcanic eruption event IDs remain unique."""
+
+    cur = conn.cursor()
+
+    # Prevent duplicate event IDs from being inserted or updated.
+    cur.execute("""
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_volcano_event_id
+        ON volcanoes (event_id)
+    """)
+
+    conn.commit()
+
+
 def initialise_database(conn, csv_path=CSV_PATH):
     """Initialise the database without overwriting existing records."""
 
@@ -75,7 +90,7 @@ def initialise_database(conn, csv_path=CSV_PATH):
 
     # Ensure the chat history table exists.
     create_chat_history_table(conn)
-    
+
     # Import earthquake records only if the table does not exist.
     if not records_table_exists(conn):
 
@@ -100,3 +115,6 @@ def initialise_database(conn, csv_path=CSV_PATH):
             if_exists="fail",
             index=False
         )
+
+    # Enforce event ID uniqueness in new and existing databases.
+    create_volcano_event_index(conn)
